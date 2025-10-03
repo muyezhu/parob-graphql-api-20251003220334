@@ -26,6 +26,8 @@ from typing_inspect import get_origin
 from graphql_api.context import GraphQLContext
 from graphql_api.dataclass_mapping import (type_from_dataclass,
                                            type_is_dataclass)
+from graphql_api.pydantic_mapping import (type_from_pydantic_model,
+                                          type_is_pydantic_model)
 from graphql_api.exception import GraphQLBaseException
 from graphql_api.schema import add_applied_directives, get_applied_directives
 from graphql_api.types import (GraphQLBytes, GraphQLDate, GraphQLDateTime,
@@ -701,6 +703,9 @@ class GraphQLTypeMapper:
 
                 if type_is_dataclass(type__):
                     return type_from_dataclass(type__, mapper=self)
+
+                if type_is_pydantic_model(type__):
+                    return type_from_pydantic_model(type__, mapper=self)
 
             if typing_inspect.is_union_type(type__):
                 return self.map_to_union(type__)
