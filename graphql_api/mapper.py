@@ -26,6 +26,8 @@ from typing_inspect import get_origin
 from graphql_api.context import GraphQLContext
 from graphql_api.dataclass_mapping import (type_from_dataclass,
                                            type_is_dataclass)
+from graphql_api.pydantic_mapping import (type_from_pydantic,
+                                          type_is_pydantic)
 from graphql_api.exception import GraphQLBaseException
 from graphql_api.schema import add_applied_directives, get_applied_directives
 from graphql_api.types import (GraphQLBytes, GraphQLDate, GraphQLDateTime,
@@ -695,12 +697,18 @@ class GraphQLTypeMapper:
             if type_ == JsonType:
                 return GraphQLJSON
 
-            if use_graphql_type and inspect.isclass(type__):
-                if issubclass(type__, GraphQLTypeWrapper):
-                    return type__.graphql_type(mapper=self)
+            if inspect.isclass(type__):
+                # Always check for Pydantic models first, regardless of use_graphql_type
+                # But skip if we're already processing this to avoid recursion
+                if type_is_pydantic(type__) and not getattr(type__, '_pydantic_mapping_in_progress', False):
+                    return type_from_pydantic(type__, mapper=self)
+                
+                if use_graphql_type:
+                    if issubclass(type__, GraphQLTypeWrapper):
+                        return type__.graphql_type(mapper=self)
 
-                if type_is_dataclass(type__):
-                    return type_from_dataclass(type__, mapper=self)
+                    if type_is_dataclass(type__):
+                        return type_from_dataclass(type__, mapper=self)
 
             if typing_inspect.is_union_type(type__):
                 return self.map_to_union(type__)
